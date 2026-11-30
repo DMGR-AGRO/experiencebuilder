@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Carrusel Mixto: Imagen y Web Embebida</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body, html {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #ffffff;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+
+    /* Contenedor principal */
+    .carousel-container {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+    }
+
+    /* Cada diapositiva ocupa toda la pantalla */
+    .slide {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.8s ease-in-out, visibility 0.8s ease-in-out;
+    }
+
+    .slide.active {
+      opacity: 1;
+      visibility: visible;
+      z-index: 1;
+    }
+
+    /* Estilo para la imagen fija */
+    .slide img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain; /* Usa 'cover' si prefieres que llene toda la pantalla recortando bordes */
+      display: block;
+    }
+
+    /* Estilo para la página embebida */
+    .slide iframe {
+      width: 100%;
+      height: 100%;
+      border: none;
+      display: block;
+      background-color: #ffffff;
+    }
+
+    /* Barra de progreso superior */
+    .progress-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 4px;
+      background-color: #38bdf8;
+      width: 0%;
+      z-index: 10;
+      transition: width 0.2s linear;
+    }
+
+    /* Controles flotantes discretos (aparecen al pasar el mouse) */
+    .controls {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 10;
+      display: flex;
+      gap: 10px;
+      background: rgba(15, 23, 42, 0.8);
+      padding: 8px 14px;
+      border-radius: 8px;
+      backdrop-filter: blur(4px);
+      opacity: 0.2;
+      transition: opacity 0.3s ease;
+    }
+
+    .controls:hover {
+      opacity: 1;
+    }
+
+    .controls button, .timer-label {
+      background: transparent;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: #f8fafc;
+      padding: 5px 10px;
+      border-radius: 5px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .controls button:hover {
+      background: rgba(255, 255, 255, 0.15);
+    }
+
+    .timer-label {
+      border: none;
+      cursor: default;
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="progress-bar" id="progressBar"></div>
+
+  <div class="carousel-container">
+    <!-- VISTA 1: IMAGEN FIJA -->
+    <div class="slide active" id="slide-image">
+      <!-- Reemplaza el src con la ruta local o URL de tu imagen -->
+      <img src="https://images.unsplash.com/photo-1451187580459-43490279c0fa?q=80&w=1920&auto=format&fit=crop" alt="Vista Principal">
+    </div>
+
+    <!-- VISTA 2: PÁGINA EMBEBIDA -->
+    <div class="slide" id="slide-web">
+      <!-- Reemplaza el src con el enlace que deseas embeber -->
+      <iframe id="webFrame" src="https://es.wikipedia.org/wiki/Sistema_de_informaci%C3%B3n_geogr%C3%A1fica" title="Contenido Embebido"></iframe>
+    </div>
+  </div>
+
+  <!-- Controles opcionales -->
+  <div class="controls">
+    <span class="timer-label" id="timerDisplay">05:00</span>
+    <button id="togglePause">Pausar</button>
+    <button id="switchNow">Cambiar ahora</button>
+  </div>
+
+  <script>
+    // ==========================================
+    // CONFIGURACIÓN PRINCIPAL
+    // ==========================================
+    const CONFIG = {
+      tiempoMinutos: .5, // Duración de cada vista en minutos
+      imagenUrl: "https://arcgisweb.agroasemex.gob.mx/portal/sharing/rest/content/items/b58eb9cb54d643e3bf92b882bf1281f9/data",
+      paginaUrl: "https://arcgisweb.agroasemex.gob.mx/portal/apps/experiencebuilder/experience/?id=fdf0f5659adf47cea1a2e278d49f6285",
+      recargarIframeAlMostrar: false // Cambia a true si quieres que la web se refresque cada vez que aparezca
+    };
+
+    // ==========================================
+    // LÓGICA DEL CARRUSEL
+    // ==========================================
+    const slideImage = document.getElementById('slide-image');
+    const slideWeb = document.getElementById('slide-web');
+    const webFrame = document.getElementById('webFrame');
+    const progressBar = document.getElementById('progressBar');
+    const timerDisplay = document.getElementById('timerDisplay');
+    const togglePauseBtn = document.getElementById('togglePause');
+    const switchNowBtn = document.getElementById('switchNow');
+
+    // Aplicar URLs iniciales desde CONFIG
+    slideImage.querySelector('img').src = CONFIG.imagenUrl;
+    webFrame.src = CONFIG.paginaUrl;
+
+    const DURACION_MS = CONFIG.tiempoMinutos * 60 * 1000;
+    let tiempoRestante = DURACION_MS;
+    let mostrandoImagen = true;
+    let pausado = false;
+    let ultimoTick = Date.now();
+
+    function cambiarVista() {
+      mostrandoImagen = !mostrandoImagen;
+      tiempoRestante = DURACION_MS;
+
+      if (mostrandoImagen) {
+        slideWeb.classList.remove('active');
+        slideImage.classList.add('active');
+      } else {
+        if (CONFIG.recargarIframeAlMostrar) {
+          webFrame.src = CONFIG.paginaUrl;
+        }
+        slideImage.classList.remove('active');
+        slideWeb.classList.add('active');
+      }
+    }
+
+    function formatearTiempo(ms) {
+      const totalSegundos = Math.ceil(ms / 1000);
+      const minutos = Math.floor(totalSegundos / 60);
+      const segundos = totalSegundos % 60;
+      return `${String(minutos).padStart(2, '0')}:${String(segundos).padStart(2, '0')}`;
+    }
+
+    function actualizarCiclo() {
+      const ahora = Date.now();
+      const delta = ahora - ultimoTick;
+      ultimoTick = ahora;
+
+      if (!pausado) {
+        tiempoRestante -= delta;
+
+        if (tiempoRestante <= 0) {
+          cambiarVista();
+        }
+
+        // Actualizar barra y reloj
+        const porcentaje = ((DURACION_MS - tiempoRestante) / DURACION_MS) * 100;
+        progressBar.style.width = `${Math.min(100, Math.max(0, porcentaje))}%`;
+        timerDisplay.textContent = formatearTiempo(tiempoRestante);
+      }
+
+      requestAnimationFrame(actualizarCiclo);
+    }
+
+    // Eventos de botones
+    togglePauseBtn.addEventListener('click', () => {
+      pausado = !pausado;
+      togglePauseBtn.textContent = pausado ? 'Reanudar' : 'Pausar';
+    });
+
+    switchNowBtn.addEventListener('click', () => {
+      cambiarVista();
+    });
+
+    // Iniciar loop
+    requestAnimationFrame(actualizarCiclo);
+  </script>
+</body>
+</html>
