@@ -1,165 +1,86 @@
-<!DOCTYPE html>
-<html lang="es">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Panel de Monitoreo Profesional - CMG</title>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
-    <style>
-        :root {
-            --primary-dark: #002b1d; 
-            --agro-green: #006d24;
-            --bg-card: #f5f5f5;
-        }
+<script>
+    const sheetURL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vT95l1RqjqAiGTTEtmlnVGb9of0hbpqOLk47MASOoXQi-i_OgTVGFyNVayglRVOGKymHSBKVtTAepMc/pub?output=csv';
 
-        body {
-            margin: 0;
-            padding: 20px;
-            font-family: 'Plus Jakarta Sans', sans-serif;
-            background-color: #fff;
-        }
-
-        #banners-container {
-            max-width: 1200px;
-            margin: 0 auto;
-        }
-
-        .banner-container {
-            display: flex;
-            align-items: center;
-            background: var(--bg-card);
-            margin-bottom: 20px;
-            border-radius: 12px;
-            overflow: hidden;
-            box-shadow: 0 10px 25px rgba(0,0,0,0.05);
-            border-left: 8px solid var(--agro-green);
-            min-height: 100px;
-            padding: 15px 0;
-        }
-
-        /* Ajustado a 5 columnas para coincidir con los 5 datos */
-        .banner-data {
-            flex-grow: 1;
-            display: grid;
-            grid-template-columns: 0.9fr 1.1fr 1.4fr 1.1fr 1.4fr;
-            padding: 0 30px;
-            align-items: center;
-            gap: 20px;
-        }
-
-        .data-group { 
-            display: flex; 
-            flex-direction: column; 
-            gap: 4px;
-        }
-
-        .label {
-            font-size: 10px;
-            text-transform: uppercase;
-            letter-spacing: 0.05em;
-            color: #64748b;
-            font-weight: 700;
-        }
-
-        .value {
-            font-size: 14px;
-            font-weight: 600;
-            color: var(--primary-dark);
-        }
-
-        .event-main-title {
-            font-size: 26px;
-            font-weight: 800;
-            color: var(--agro-green);
-            margin: 0;
-            line-height: 1;
-        }
-    </style>
-</head>
-<body>
-
-    <div id="banners-container"></div>
-
-    <script>
-        const sheetURL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vT95l1RqjqAiGTTEtmlnVGb9of0hbpqOLk47MASOoXQi-i_OgTVGFyNVayglRVOGKymHSBKVtTAepMc/pub?output=csv';
-
-        function CSVtoArray(text) {
-            let r = [];
-            let q = false;
-            let row = [''];
-            for (let i = 0; i < text.length; i++) {
-                let c = text[i];
-                if (c === '"') { q = !q; }
-                else if (c === ',' && !q) { row.push(''); }
-                else if ((c === '\r' || c === '\n') && !q) {
-                    if (c === '\r' && text[i+1] === '\n') { i++; }
-                    r.push(row);
-                    row = [''];
-                } else {
-                    row[row.length - 1] += c;
-                }
+    function CSVtoArray(text) {
+        let r = [];
+        let q = false;
+        let row = [''];
+        for (let i = 0; i < text.length; i++) {
+            let c = text[i];
+            if (c === '"') { q = !q; }
+            else if (c === ',' && !q) { row.push(''); }
+            else if ((c === '\r' || c === '\n') && !q) {
+                if (c === '\r' && text[i+1] === '\n') { i++; }
+                r.push(row);
+                row = [''];
+            } else {
+                row[row.length - 1] += c;
             }
-            if (row.length > 1 || row[0] !== '') { r.push(row); }
-            return r;
         }
+        if (row.length > 1 || row[0] !== '') { r.push(row); }
+        return r;
+    }
 
-        function crearBannerHTML(frente, lluviaMm, estadosLluvia, vientoKmh, estadosViento) {
-            return `
-                <div class="banner-container">
-                    <div class="banner-data">
-                        <div class="data-group">
-                            <span class="label">Frente Frío No.</span>
-                            <span class="event-main-title">${frente || '--'}</span>
-                        </div>
-                        <div class="data-group">
-                            <span class="label">Rango de lluvia pronosticada (mm)</span>
-                            <span class="value">${lluviaMm || '--'}</span>
-                        </div>
-                        <div class="data-group">
-                            <span class="label">Estados afectados (Lluvia)</span>
-                            <span class="value">${estadosLluvia || '--'}</span>
-                        </div>
-                        <div class="data-group">
-                            <span class="label">Rango velocidad vientos (Km/h)</span>
-                            <span class="value">${vientoKmh || '--'}</span>
-                        </div>
-                        <div class="data-group">
-                            <span class="label">Estados afectados (Viento)</span>
-                            <span class="value">${estadosViento || '--'}</span>
-                        </div>
+    function crearBannerHTML(frente, lluviaMm, estadosLluvia, vientoKmh, estadosViento) {
+        return `
+            <div class="banner-container">
+                <div class="banner-data">
+                    <div class="data-group">
+                        <span class="label">Frente Frío No.</span>
+                        <span class="event-main-title">${frente || '--'}</span>
+                    </div>
+                    <div class="data-group">
+                        <span class="label">Rango de lluvia pronosticada (mm)</span>
+                        <span class="value">${lluviaMm || '--'}</span>
+                    </div>
+                    <div class="data-group">
+                        <span class="label">Estados afectados (Lluvia)</span>
+                        <span class="value">${estadosLluvia || '--'}</span>
+                    </div>
+                    <div class="data-group">
+                        <span class="label">Rango velocidad vientos (Km/h)</span>
+                        <span class="value">${vientoKmh || '--'}</span>
+                    </div>
+                    <div class="data-group">
+                        <span class="label">Estados afectados (Viento)</span>
+                        <span class="value">${estadosViento || '--'}</span>
                     </div>
                 </div>
-            `;
-        }
+            </div>
+        `;
+    }
 
-        async function actualizarBanner() {
-            const contenedor = document.getElementById('banners-container');
-            try {
-                const response = await fetch(sheetURL);
-                if (!response.ok) throw new Error('Error HTTP: ' + response.status);
-                
-                const data = await response.text();
-                const filas = CSVtoArray(data);
-                let htmlAcumulado = '';
+    async function actualizarBanner() {
+        const contenedor = document.getElementById('banners-container');
+        try {
+            // Evita que el navegador guarde una versión vieja en caché
+            const urlSinCache = `${sheetURL}&t=${Date.now()}`;
+            const response = await fetch(urlSinCache);
+            if (!response.ok) throw new Error('HTTP ' + response.status);
 
-                // Empezamos en i = 1 para saltar los encabezados de la fila 0
-                for (let i = 1; i < filas.length; i++) {
-                    const d = filas[i];
-                    // Validamos que la fila tenga datos en la primera o segunda columna
-                    if (d && ( (d[0] && d[0].trim() !== "") || (d[1] && d[1].trim() !== "") )) {
-                        htmlAcumulado += crearBannerHTML(d[0], d[1], d[2], d[3], d[4]);
-                    }
+            const data = await response.text();
+            const filas = CSVtoArray(data);
+            let htmlAcumulado = '';
+
+            for (let i = 1; i < filas.length; i++) {
+                const d = filas[i];
+                const tieneDato = d && d.some(celda => celda && celda.trim() !== '');
+                if (tieneDato) {
+                    htmlAcumulado += crearBannerHTML(d[0], d[1], d[2], d[3], d[4]);
                 }
-
-                contenedor.innerHTML = htmlAcumulado;
-            } catch (error) {
-                console.error('Error al conectar con Sheets:', error);
-                contenedor.innerHTML = crearBannerHTML('Error', 'Sin conexión (Modo Local)', '--', '--', '--');
             }
-        }
 
-        actualizarBanner();
-        setInterval(actualizarBanner, 60000);
-    </script>
-</body>
-</html>
+            if (htmlAcumulado === '') {
+                contenedor.innerHTML = '<p style="text-align:center;color:#64748b;">La hoja está conectada, pero no hay filas con datos debajo del encabezado.</p>';
+            } else {
+                contenedor.innerHTML = htmlAcumulado;
+            }
+        } catch (error) {
+            console.error('Error al cargar el CSV:', error);
+            contenedor.innerHTML = `<p style="text-align:center;color:#b91c1c;">No se pudieron cargar los datos (${error.message}). Revisa que la hoja esté publicada en la web.</p>`;
+        }
+    }
+
+    actualizarBanner();
+    setInterval(actualizarBanner, 60000);
+</script>
